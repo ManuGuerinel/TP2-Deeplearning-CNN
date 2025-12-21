@@ -11,10 +11,25 @@ from sklearn.metrics import confusion_matrix
 import tensorflow as tf
 from tensorflow.keras import Model, Input
 from tensorflow.keras.layers import  Dense, Flatten, Dropout, Convolution2D, MaxPooling2D
-from utilitaire import affiche
 
 
-
+def affiche(history):
+    # summarize history for accuracy
+    plt.plot(history.history['accuracy'])
+    plt.plot(history.history['val_accuracy'])
+    plt.title('model accuracy')
+    plt.ylabel('accuracy')
+    plt.xlabel('epoch')
+    plt.legend(['train', 'test'], loc='upper left')
+    plt.show()
+    # summarize history for loss
+    plt.plot(history.history['loss'])
+    plt.plot(history.history['val_loss'])
+    plt.title('model loss')
+    plt.ylabel('loss')
+    plt.xlabel('epoch')
+    plt.legend(['train', 'test'], loc='upper left')
+    plt.show()
 
 
 ##################################################
@@ -65,19 +80,40 @@ Y_test = tf.keras.utils.to_categorical(y_test, 10)
 # Define model architecture
 inputs = Input(shape=(28,28,1))
 x = inputs
+
+# ---- Première couche de convolution ----
+x = Convolution2D(32, (3,3), activation='relu', padding='same')(x)
+x = Convolution2D(64, (3,3), activation='relu', padding='same')(x)
+
+# ---- MaxPooling ----
+x = MaxPooling2D(pool_size=(3,3), strides=2)(x)
+
+# ---- mis a plat de l'image ----
 x=Flatten()(x)
+x = Dropout(0.5)(x)
+# ---- Couche cachée ----
+x = Dense(256, activation='relu')(x)
+x = Dropout(0.5)(x)
+# ---- Seconde couche cachée ----
+x = Dense(128, activation='relu')(x)
+
+# ---- Dropout (commenté) ----
+x = Dropout(0.5)(x)
+
 outputs=Dense(10, activation='softmax')(x)
 model = Model(inputs, outputs)
 model.summary()
 
 # # II.2. Apprentissage
-lr= 0.01
-batch_size= 64
-epochs=20
+lr = 0.03
+momentum = 0.9
+batch_size = 64
+epochs = 30
 
 sgd1= tf.keras.optimizers.SGD(learning_rate=lr)
+sgd2= tf.keras.optimizers.SGD(learning_rate=lr, momentum=momentum)
 
-model.compile(loss='categorical_crossentropy', optimizer=sgd1, metrics=['accuracy'])
+model.compile(loss='categorical_crossentropy', optimizer=sgd2, metrics=['accuracy'])
 tps1 = time.time()
 
 
